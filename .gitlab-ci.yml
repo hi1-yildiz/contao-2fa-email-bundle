@@ -1,0 +1,23 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  tags:
+    - hione
+  only:
+    - main
+  before_script:
+    - apt-get update -y -qq
+    - apt-get install -y openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - touch ~/.ssh/id_rsa
+    - chmod 400 ~/.ssh/id_rsa
+    - echo "$SSH_PRIVATE_KEY" >> ~/.ssh/id_rsa
+  script:
+    - VERSION=$(ssh -i ~/.ssh/id_rsa -p 1122 -o StrictHostKeyChecking=no $SFTP_USERNAME@$HOST_VERSIONING "./version $CI_PROJECT_NAME $CI_COMMIT_BRANCH '$CI_COMMIT_MESSAGE'")
+    - echo $VERSION
+    - 'curl --request POST --header "Private-Token: $GITLAB_API_TOKEN" "${CI_API_V4_URL}/projects/$CI_PROJECT_ID/repository/tags?tag_name=$VERSION&ref=$CI_COMMIT_SHA"'
+    - 'curl --header "Job-Token: $CI_JOB_TOKEN" --data tag=$VERSION "${CI_API_V4_URL}/projects/$CI_PROJECT_ID/packages/composer"'
+  environment: production

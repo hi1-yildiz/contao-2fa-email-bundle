@@ -1,0 +1,19 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Hi1\TwoFactorEmailBundle\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/ContaoManager/'
+            - '../src/ContaoTwoFactorEmailBundle.php'
+            - '../src/Module/'
+
+    Hi1\TwoFactorEmailBundle\Security\TwoFactor\EmailTwoFactorProvider:
+        tags:
+            - { name: scheb_two_factor.provider, alias: contao_email }
+
+    Hi1\TwoFactorEmailBundle\Mailer\ContaoAuthCodeMailer:
+        public: true

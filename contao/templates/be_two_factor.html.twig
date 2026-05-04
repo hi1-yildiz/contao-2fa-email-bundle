@@ -1,0 +1,208 @@
+{% trans_default_domain 'contao_default' %}
+
+<div class="two-factor">
+    <h2 class="sub_headline">{{ 'MSC.twoFactorAuthentication'|trans }}</h2>
+    {{ messages|raw }}
+
+    {% if enable|default %}
+        {# ===== TOTP enable flow (authenticator app setup) ===== #}
+        <p>{{ 'MSC.twoFactorScan'|trans }}</p>
+        <form class="tl_two_factor_form" method="post">
+            <div class="formbody">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="qr-code">
+                    <img src="data:image/svg+xml;base64,{{ qrCode }}" alt>
+                </div>
+                <div class="widget w50">
+                    <p>{{ 'MSC.twoFactorTextCode'|trans }}</p>
+                    <code style="word-break:break-all">{{ secret }}</code>
+                </div>
+                <div class="widget w50 clr">
+                    <h3><label for="verify"{% if error|default %} class="error"{% endif %}>{{ 'MSC.twoFactorVerification'|trans }}</label></h3>
+                    <input type="text" name="verify" id="verify" class="tl_text{% if error|default %} error{% endif %}" value="" autocapitalize="off" autocomplete="one-time-code" required>
+                    <p class="{{ error|default ? 'tl_error' : 'tl_help' }} tl_tip">{{ 'MSC.twoFactorVerificationHelp'|trans }}</p>
+                </div>
+                <div class="submit_container cf">
+                    <button type="submit" class="tl_submit">{{ 'MSC.enable'|trans }}</button>
+                    <a href="{{ path('contao_backend', {do: 'security'}) }}" class="tl_submit">{{ 'MSC.cancelBT'|trans }}</a>
+                </div>
+            </div>
+        </form>
+
+    {% elseif enableEmail|default %}
+        {# ===== Email 2FA enable flow ===== #}
+        {% if emailCodeSent|default %}
+            {% if emailError|default %}
+                <div class="tl_message">
+                    <p class="tl_error">{{ 'MSC.emailTwoFactorExpired'|trans }}</p>
+                </div>
+            {% else %}
+                <div class="tl_message">
+                    <p class="tl_info">{{ 'MSC.emailTwoFactorCodeSent'|trans|format(userEmailMasked) }}</p>
+                </div>
+            {% endif %}
+            <form class="tl_two_factor_form" method="post">
+                <div class="formbody">
+                    <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_verify">
+                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                    <div class="widget w50 clr">
+                        <h3><label for="verify_email"{% if emailError|default %} class="error"{% endif %}>{{ 'MSC.emailTwoFactorVerify'|trans }}</label></h3>
+                        <input type="text" name="verify_email" id="verify_email" class="tl_text{% if emailError|default %} error{% endif %}" value="" autocapitalize="off" autocomplete="one-time-code" required>
+                        <p class="{{ emailError|default ? 'tl_error' : 'tl_help' }} tl_tip">{{ 'MSC.emailTwoFactorVerifyHelp'|trans }}</p>
+                    </div>
+                    <div class="submit_container cf">
+                        <button type="submit" class="tl_submit">{{ 'MSC.enable'|trans }}</button>
+                        <a href="{{ path('contao_backend', {do: 'security'}) }}" class="tl_submit">{{ 'MSC.cancelBT'|trans }}</a>
+                    </div>
+                </div>
+            </form>
+            <form class="tl_two_factor_form" method="post" style="margin-top: 1em;">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_resend">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <button type="submit" class="tl_submit">{{ 'MSC.emailTwoFactorResend'|trans }}</button>
+            </form>
+        {% else %}
+            <p>{{ 'MSC.emailTwoFactorExplain'|trans }}</p>
+            <p>{{ 'MSC.emailTwoFactorCodeSent'|trans|format(userEmailMasked) }}</p>
+            <form class="tl_two_factor_form" method="post">
+                <div class="formbody">
+                    <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_send">
+                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                    <div class="submit_container cf">
+                        <button type="submit" class="tl_submit">{{ 'MSC.emailTwoFactorSendCode'|trans }}</button>
+                        <a href="{{ path('contao_backend', {do: 'security'}) }}" class="tl_submit">{{ 'MSC.cancelBT'|trans }}</a>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+
+    {% elseif isEnabled|default %}
+        {# ===== TOTP is active ===== #}
+        <div class="tl_message">
+            <p class="tl_confirm">{{ 'MSC.twoFactorActive'|trans }}</p>
+        </div>
+        <form class="tl_two_factor_form" method="post">
+            <div class="formbody">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_disable">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="submit_container cf">
+                    <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}" class="tl_submit">{{ 'MSC.edit'|trans }}</a>
+                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
+                </div>
+            </div>
+        </form>
+        <div style="margin-top: 1em;">
+            <a href="{{ path('contao_backend', {do: 'security', act: 'enable_email'}) }}"
+               class="tl_submit"
+               onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
+                {{ 'MSC.emailTwoFactorSwitchToEmail'|trans }}
+            </a>
+        </div>
+
+    {% elseif isEmailEnabled|default %}
+        {# ===== Email 2FA is active ===== #}
+        <div class="tl_message">
+            <p class="tl_confirm">{{ 'MSC.emailTwoFactorActive'|trans }}</p>
+        </div>
+        <form class="tl_two_factor_form" method="post">
+            <div class="formbody">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_disable">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="submit_container cf">
+                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
+                </div>
+            </div>
+        </form>
+        <div style="margin-top: 1em;">
+            <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}"
+               class="tl_submit"
+               onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
+                {{ 'MSC.emailTwoFactorSwitchToTotp'|trans }}
+            </a>
+        </div>
+
+    {% else %}
+        {# ===== Neither method enabled — choose one ===== #}
+        <p>{{ 'MSC.twoFactorExplain'|trans }}</p>
+        <p>{{ 'MSC.emailTwoFactorChoose'|trans }}</p>
+        <div class="tl_submit_container">
+            <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}" class="tl_submit">
+                {{ 'MSC.emailTwoFactorMethodTotp'|trans }}
+            </a>
+            <a href="{{ path('contao_backend', {do: 'security', act: 'enable_email'}) }}" class="tl_submit">
+                {{ 'MSC.emailTwoFactorMethodEmail'|trans }}
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+{# ===== Backup codes (shown when any 2FA method is active) ===== #}
+{% if isEnabled|default or isEmailEnabled|default %}
+    <div class="tl_backup_codes">
+        <h2 class="sub_headline">{{ 'MSC.twoFactorBackupCodesLabel'|trans }}</h2>
+        <p>{{ 'MSC.twoFactorBackupCodesExplain'|trans }}</p>
+        {% if showBackupCodes|default %}
+            <div class="tl_message">
+                <p class="tl_info">{{ 'MSC.twoFactorBackupCodesInfo'|trans }}</p>
+            </div>
+            <ul class="backup-codes">
+                {% for backupCode in backupCodes %}
+                    <li><code>{{ backupCode }}</code></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% if backupCodes|default and backupCodes|length %}
+                <div class="tl_message">
+                    <p class="tl_info">{{ 'MSC.twoFactorBackupCodesRegenerateInfo'|trans }}</p>
+                </div>
+            {% endif %}
+            <form class="tl_two_factor_form" method="post" data-turbo="false">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_generate_backup_codes">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="submit_container cf">
+                    <button type="submit" class="tl_submit">{{ ((backupCodes|default and backupCodes|length) ? 'MSC.twoFactorBackupCodesRegenerate' : 'MSC.twoFactorBackupCodesGenerate')|trans }}</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="tl_trusted_devices">
+        <h2 class="sub_headline">{{ 'MSC.trustedDevices'|trans }}</h2>
+        {% if not trustedDevices|default %}
+            <p>{{ 'MSC.noTrustedDevices'|trans }}</p>
+        {% else %}
+            <div class="tl_listing_container">
+                <table class="tl_listing showColumns with-border with-padding">
+                    <thead>
+                    <tr>
+                        <th>{{ 'MSC.device'|trans }}</th>
+                        <th>{{ 'MSC.browser'|trans }}</th>
+                        <th>{{ 'MSC.operatingSystem'|trans }}</th>
+                        <th>{{ 'MSC.createdOn'|trans }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for trustedDevice in trustedDevices %}
+                        <tr class="hover-row">
+                            <td>{{ trustedDevice.getDeviceFamily() }}</td>
+                            <td>{{ trustedDevice.getUaFamily() }}</td>
+                            <td>{{ trustedDevice.getOsFamily() }}</td>
+                            <td>{{ trustedDevice.getCreated().format(contao.datim_format) }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <form class="tl_two_factor_form" method="post">
+                <div class="formbody">
+                    <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_clear_trusted_devices">
+                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                    <div class="submit_container cf">
+                        <button type="submit" class="tl_submit">{{ 'MSC.clearTrustedDevices'|trans }}</button>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endif %}
