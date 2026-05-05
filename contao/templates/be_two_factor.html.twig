@@ -144,76 +144,76 @@
             </div>
         </form>
     {% endif %}
-</div>
 
-{# ===== Backup codes (shown when any 2FA method is active) ===== #}
-{% if isEnabled|default or isEmailEnabled|default %}
-    <div class="tl_backup_codes">
-        <h2 class="sub_headline">{{ 'MSC.twoFactorBackupCodesLabel'|trans }}</h2>
-        <p>{{ 'MSC.twoFactorBackupCodesExplain'|trans }}</p>
-        {% if showBackupCodes|default %}
-            <div class="tl_message">
-                <p class="tl_info">{{ 'MSC.twoFactorBackupCodesInfo'|trans }}</p>
-            </div>
-            <ul class="backup-codes">
-                {% for backupCode in backupCodes %}
-                    <li><code>{{ backupCode }}</code></li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            {% if backupCodes|default and backupCodes|length %}
+    {# ===== Backup codes (shown when any 2FA method is active) ===== #}
+    {% if isEnabled|default or isEmailEnabled|default %}
+        <div class="tl_backup_codes">
+            <h2 class="sub_headline">{{ 'MSC.twoFactorBackupCodesLabel'|trans }}</h2>
+            <p>{{ 'MSC.twoFactorBackupCodesExplain'|trans }}</p>
+            {% if showBackupCodes|default %}
                 <div class="tl_message">
-                    <p class="tl_info">{{ 'MSC.twoFactorBackupCodesRegenerateInfo'|trans }}</p>
+                    <p class="tl_info">{{ 'MSC.twoFactorBackupCodesInfo'|trans }}</p>
                 </div>
-            {% endif %}
-            <form class="tl_two_factor_form" method="post" data-turbo="false">
-                <div class="formbody">
-                    <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_generate_backup_codes">
-                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
-                    <div class="submit_container cf">
-                        <button type="submit" class="tl_submit">{{ ((backupCodes|default and backupCodes|length) ? 'MSC.twoFactorBackupCodesRegenerate' : 'MSC.twoFactorBackupCodesGenerate')|trans }}</button>
-                    </div>
-                </div>
-            </form>
-        {% endif %}
-    </div>
-
-    <div class="tl_trusted_devices">
-        <h2 class="sub_headline">{{ 'MSC.trustedDevices'|trans }}</h2>
-        {% if not trustedDevices|default %}
-            <p>{{ 'MSC.noTrustedDevices'|trans }}</p>
-        {% else %}
-            <div class="tl_listing_container">
-                <table class="tl_listing showColumns with-border with-padding">
-                    <thead>
-                    <tr>
-                        <th>{{ 'MSC.device'|trans }}</th>
-                        <th>{{ 'MSC.browser'|trans }}</th>
-                        <th>{{ 'MSC.operatingSystem'|trans }}</th>
-                        <th>{{ 'MSC.createdOn'|trans }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for trustedDevice in trustedDevices %}
-                        <tr class="hover-row">
-                            <td>{{ trustedDevice.getDeviceFamily() }}</td>
-                            <td>{{ trustedDevice.getUaFamily() }}</td>
-                            <td>{{ trustedDevice.getOsFamily() }}</td>
-                            <td>{{ trustedDevice.getCreated().format(contao.datim_format) }}</td>
-                        </tr>
+                <ul class="backup-codes">
+                    {% for backupCode in backupCodes %}
+                        <li><code>{{ backupCode }}</code></li>
                     {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <form class="tl_two_factor_form" method="post">
-                <div class="formbody">
-                    <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_clear_trusted_devices">
-                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
-                    <div class="submit_container cf">
-                        <button type="submit" class="tl_submit">{{ 'MSC.clearTrustedDevices'|trans }}</button>
+                </ul>
+            {% else %}
+                {% if backupCodes|default and backupCodes|length %}
+                    <div class="tl_message">
+                        <p class="tl_info">{{ 'MSC.twoFactorBackupCodesRegenerateInfo'|trans }}</p>
                     </div>
+                {% endif %}
+                <form class="tl_two_factor_form" method="post" data-turbo="false">
+                    <div class="formbody">
+                        <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_generate_backup_codes">
+                        <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                        <div class="submit_container cf">
+                            <button type="submit" class="tl_submit">{{ ((backupCodes|default and backupCodes|length) ? 'MSC.twoFactorBackupCodesRegenerate' : 'MSC.twoFactorBackupCodesGenerate')|trans }}</button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="tl_trusted_devices">
+            <h2 class="sub_headline">{{ 'MSC.trustedDevices'|trans }}</h2>
+            {% if not trustedDevices|default %}
+                <p>{{ 'MSC.noTrustedDevices'|trans }}</p>
+            {% else %}
+                <div class="tl_listing_container">
+                    <table class="tl_listing showColumns with-border with-padding">
+                        <thead>
+                        <tr>
+                            <th>{{ 'MSC.device'|trans }}</th>
+                            <th>{{ 'MSC.browser'|trans }}</th>
+                            <th>{{ 'MSC.operatingSystem'|trans }}</th>
+                            <th>{{ 'MSC.createdOn'|trans }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for trustedDevice in trustedDevices %}
+                            <tr class="hover-row">
+                                <td>{{ trustedDevice.getDeviceFamily() }}</td>
+                                <td>{{ trustedDevice.getUaFamily() }}</td>
+                                <td>{{ trustedDevice.getOsFamily() }}</td>
+                                <td>{{ trustedDevice.getCreated().format(contao.datim_format) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-            </form>
-        {% endif %}
-    </div>
-{% endif %}
+                <form class="tl_two_factor_form" method="post">
+                    <div class="formbody">
+                        <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_clear_trusted_devices">
+                        <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                        <div class="submit_container cf">
+                            <button type="submit" class="tl_submit">{{ 'MSC.clearTrustedDevices'|trans }}</button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
