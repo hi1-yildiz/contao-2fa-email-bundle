@@ -74,25 +74,32 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
     private function handleEmailForms(BackendUser $user): void
     {
-        if ('enable_email' !== Input::get('act')) {
-            if ('tl_two_factor_email_disable' === Input::post('FORM_SUBMIT')) {
-                $this->disableEmailTwoFactor($user);
-            }
+        $formSubmit = Input::post('FORM_SUBMIT');
 
+        if ('tl_two_factor_email_disable' === $formSubmit) {
+            $this->disableEmailTwoFactor($user);
+        }
+
+        if ('tl_two_factor_email_verify' === $formSubmit) {
+            $this->verifyEmailCode($user);
+            $this->Template->enableEmail = true;
+            $this->Template->emailCodeSent = true;
+            $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
             return;
         }
 
-        if ('tl_two_factor_email_verify' === Input::post('FORM_SUBMIT')) {
-            $this->verifyEmailCode($user);
-        }
-
-        if (\in_array(Input::post('FORM_SUBMIT'), ['tl_two_factor_email_send', 'tl_two_factor_email_resend'], true)) {
+        if (\in_array($formSubmit, ['tl_two_factor_email_send', 'tl_two_factor_email_resend'], true)) {
             $this->sendVerificationCode($user);
+            $this->Template->enableEmail = true;
             $this->Template->emailCodeSent = true;
+            $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
+            return;
         }
 
-        $this->Template->enableEmail = true;
-        $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
+        if ('enable_email' === Input::get('act')) {
+            $this->Template->enableEmail = true;
+            $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
+        }
     }
 
     private function sendVerificationCode(BackendUser $user): void
