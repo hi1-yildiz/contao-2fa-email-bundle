@@ -56,7 +56,7 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $this->Template->enforceTwoFactor = $enforced;
 
         if ($enforced && !$user->useTwoFactor && !$user->useEmailTwoFactor) {
-            $GLOBALS['TL_HEAD'][] = '<style>#left,#tmenu,.header-topbar-navigation{display:none!important}#main{margin-left:0!important}</style>';
+            $GLOBALS['TL_HEAD'][] = '<style>#tl_navigation{display:none!important}#main{margin-left:0!important}</style>';
         }
     }
 
