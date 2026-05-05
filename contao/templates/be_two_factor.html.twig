@@ -48,7 +48,7 @@
                     <p class="tl_info">{{ 'MSC.emailTwoFactorCodeSent'|trans|format(userEmailMasked) }}</p>
                 </div>
             {% endif %}
-            <form class="tl_two_factor_form" method="post">
+            <form class="tl_two_factor_form" method="post" data-turbo="false">
                 <div class="formbody">
                     <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_verify">
                     <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
@@ -63,7 +63,7 @@
                     </div>
                 </div>
             </form>
-            <form class="tl_two_factor_form" method="post">
+            <form class="tl_two_factor_form" method="post" data-turbo="false">
                 <div class="formbody">
                     <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_resend">
                     <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
@@ -75,7 +75,7 @@
         {% else %}
             <p>{{ 'MSC.emailTwoFactorExplain'|trans }}</p>
             <p>{{ 'MSC.emailTwoFactorCodeWillBeSent'|trans|format(userEmailMasked) }}</p>
-            <form class="tl_two_factor_form" method="post">
+            <form class="tl_two_factor_form" method="post" data-turbo="false">
                 <div class="formbody">
                     <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_send">
                     <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
