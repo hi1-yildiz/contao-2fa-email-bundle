@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hi1\TwoFactorEmailBundle\Module;
 
 use Contao\BackendUser;
+use Contao\Config;
 use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\Input;
 use Contao\ModuleTwoFactor;
@@ -49,6 +50,7 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $user = BackendUser::getInstance();
         $this->Template->isEmailEnabled = (bool) $user->useEmailTwoFactor;
         $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
+        $this->Template->enforceTwoFactor = (bool) Config::get('enforceTwoFactor');
     }
 
     private function clearEmailTwoFactorOnTotpSuccess(BackendUser $user): void

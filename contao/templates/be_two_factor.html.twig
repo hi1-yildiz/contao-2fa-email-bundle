@@ -4,6 +4,12 @@
     <h2 class="sub_headline">{{ 'MSC.twoFactorAuthentication'|trans }}</h2>
     {{ messages|raw }}
 
+    {% if enforceTwoFactor|default and not isEnabled|default and not isEmailEnabled|default and not enable|default and not enableEmail|default %}
+        <div class="tl_message">
+            <p class="tl_info">{{ 'MSC.emailTwoFactorEnforced'|trans }}</p>
+        </div>
+    {% endif %}
+
     {% if enable|default %}
         {# ===== TOTP enable flow (authenticator app setup) ===== #}
         <p>{{ 'MSC.twoFactorScan'|trans }}</p>
@@ -124,8 +130,7 @@
 
     {% else %}
         {# ===== Neither method enabled — choose one ===== #}
-        <p>{{ 'MSC.twoFactorExplain'|trans }}</p>
-        <p>{{ 'MSC.emailTwoFactorChoose'|trans }}</p>
+        {{ 'MSC.emailTwoFactorIntro'|trans|raw }}
         <form class="tl_two_factor_form">
             <div class="formbody">
                 <div class="submit_container cf">
