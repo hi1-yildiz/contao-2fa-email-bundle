@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace Hi1\TwoFactorEmailBundle\EventListener;
 
+use Contao\BackendUser;
 use Contao\Config;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Contao\BackendUser;
 
-#[AsEventListener(event: KernelEvents::REQUEST, priority: 10)]
+#[AsEventListener(event: KernelEvents::REQUEST, priority: -1)]
 class EnforceTwoFactorListener
 {
     public function __construct(
@@ -37,6 +38,11 @@ class EnforceTwoFactorListener
         $token = $this->tokenStorage->getToken();
 
         if (!$token) {
+            return;
+        }
+
+        // Don't interfere while 2FA challenge is in progress
+        if ($token instanceof TwoFactorTokenInterface) {
             return;
         }
 
