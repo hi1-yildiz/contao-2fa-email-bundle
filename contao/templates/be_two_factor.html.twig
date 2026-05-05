@@ -5,6 +5,7 @@
     {{ messages|raw }}
 
     {% if enforceTwoFactor|default and not isEnabled|default and not isEmailEnabled|default and not enable|default and not enableEmail|default %}
+        <style>#tl_navigation{display:none!important}#main{margin-left:0!important}</style>
         <div class="tl_message">
             <p class="tl_info">{{ 'MSC.emailTwoFactorEnforced'|trans }}</p>
         </div>
