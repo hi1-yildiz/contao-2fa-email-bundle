@@ -45,7 +45,7 @@
                 </div>
             {% else %}
                 <div class="tl_message">
-                    <p class="tl_info">{{ 'MSC.emailTwoFactorCodeSent'|trans|format(userEmailMasked) }}</p>
+                    <p class="tl_info">{{ 'MSC.emailTwoFactorCodeWillBeSent'|trans|format(userEmailMasked) }}</p>
                 </div>
             {% endif %}
             <form class="tl_two_factor_form" method="post">
@@ -117,7 +117,7 @@
                 <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_disable">
                 <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
                 <div class="submit_container cf">
-                    <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}" class="tl_submit">{{ 'MSC.edit'|trans }}</a>
+                    <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}" class="tl_submit">{{ 'MSC.emailTwoFactorEdit'|trans }}</a>
                     <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
                     <a href="{{ path('contao_backend', {do: 'security', act: 'enable_email'}) }}"
                        class="tl_submit"
