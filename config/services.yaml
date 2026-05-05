@@ -17,3 +17,8 @@ services:
 
     Hi1\TwoFactorEmailBundle\Mailer\ContaoAuthCodeMailer:
         public: true
+
+    Hi1\TwoFactorEmailBundle\Security\TwoFactor\TotpProviderDecorator:
+        decorates: contao.security.two_factor.provider
+        arguments:
+            - '@.inner'

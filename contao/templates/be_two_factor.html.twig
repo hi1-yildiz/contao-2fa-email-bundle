@@ -77,6 +77,28 @@
             </form>
         {% endif %}
 
+    {% elseif isEmailEnabled|default %}
+        {# ===== Email 2FA is active ===== #}
+        <div class="tl_message">
+            <p class="tl_confirm">{{ 'MSC.emailTwoFactorActive'|trans }}</p>
+        </div>
+        <form class="tl_two_factor_form" method="post">
+            <div class="formbody">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_disable">
+                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="submit_container cf">
+                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
+                </div>
+            </div>
+        </form>
+        <div style="margin-top: 1em;">
+            <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}"
+               class="tl_submit"
+               onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
+                {{ 'MSC.emailTwoFactorSwitchToTotp'|trans }}
+            </a>
+        </div>
+
     {% elseif isEnabled|default %}
         {# ===== TOTP is active ===== #}
         <div class="tl_message">
@@ -97,28 +119,6 @@
                class="tl_submit"
                onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
                 {{ 'MSC.emailTwoFactorSwitchToEmail'|trans }}
-            </a>
-        </div>
-
-    {% elseif isEmailEnabled|default %}
-        {# ===== Email 2FA is active ===== #}
-        <div class="tl_message">
-            <p class="tl_confirm">{{ 'MSC.emailTwoFactorActive'|trans }}</p>
-        </div>
-        <form class="tl_two_factor_form" method="post">
-            <div class="formbody">
-                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_disable">
-                <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
-                <div class="submit_container cf">
-                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
-                </div>
-            </div>
-        </form>
-        <div style="margin-top: 1em;">
-            <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}"
-               class="tl_submit"
-               onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
-                {{ 'MSC.emailTwoFactorSwitchToTotp'|trans }}
             </a>
         </div>
 

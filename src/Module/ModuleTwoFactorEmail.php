@@ -108,14 +108,14 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         ) {
             $this->connection->update('tl_user', [
                 'useEmailTwoFactor' => 1,
-                'useTwoFactor' => 0,
+                'useTwoFactor' => 1,
                 'secret' => null,
                 'emailTwoFactorCode' => '',
                 'emailTwoFactorCodeCreatedAt' => 0,
             ], ['id' => (int) $user->id]);
 
             $user->useEmailTwoFactor = true;
-            $user->useTwoFactor = false;
+            $user->useTwoFactor = true;
 
             throw new RedirectResponseException(
                 System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
@@ -130,11 +130,13 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
     {
         $this->connection->update('tl_user', [
             'useEmailTwoFactor' => 0,
+            'useTwoFactor' => 0,
             'emailTwoFactorCode' => '',
             'emailTwoFactorCodeCreatedAt' => 0,
         ], ['id' => (int) $user->id]);
 
         $user->useEmailTwoFactor = false;
+        $user->useTwoFactor = false;
 
         throw new RedirectResponseException(
             System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
