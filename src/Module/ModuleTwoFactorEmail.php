@@ -37,10 +37,10 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
             $user->useTwoFactor = false;
         }
 
-        // When parent successfully verifies TOTP code during the switch,
-        // it will set useTwoFactor=true and save. We need to also disable email 2FA.
+        // When switching Email→TOTP, disable email 2FA via direct DB update
+        // before parent processes the form (User::save() doesn't persist custom fields).
         if ($switchingToTotp && 'tl_two_factor' === Input::post('FORM_SUBMIT')) {
-            $this->clearEmailTwoFactorOnTotpSuccess($user);
+            $this->clearEmailTwoFactorIfTotpValid($user, $container);
         }
 
         $this->handleEmailForms($user);
@@ -54,15 +54,22 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $this->Template->enforceTwoFactor = (bool) Config::get('enforceTwoFactor');
     }
 
-    private function clearEmailTwoFactorOnTotpSuccess(BackendUser $user): void
+    private function clearEmailTwoFactorIfTotpValid(BackendUser $user, object $container): void
     {
-        // The parent will validate the TOTP code and redirect on success.
-        // We pre-emptively disable email 2FA so it's saved together with the parent's changes.
-        // If verification fails, the parent won't save, so we need to undo this.
-        // Since $user->save() saves all modified fields, we set it here and let parent handle the rest.
+        $authenticator = $container->get('contao.security.two_factor.authenticator');
+        $code = Input::post('verify') ?? '';
+
+        if (!$authenticator->validateCode($user, $code)) {
+            return;
+        }
+
+        $this->connection->update('tl_user', [
+            'useEmailTwoFactor' => 0,
+            'emailTwoFactorCode' => '',
+            'emailTwoFactorCodeCreatedAt' => 0,
+        ], ['id' => (int) $user->id]);
+
         $user->useEmailTwoFactor = false;
-        $user->emailTwoFactorCode = '';
-        $user->emailTwoFactorCodeCreatedAt = 0;
     }
 
     private function handleEmailForms(BackendUser $user): void
