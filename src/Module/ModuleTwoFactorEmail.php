@@ -51,7 +51,13 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $user = BackendUser::getInstance();
         $this->Template->isEmailEnabled = (bool) $user->useEmailTwoFactor;
         $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
-        $this->Template->enforceTwoFactor = (bool) Config::get('enforceTwoFactor');
+
+        $enforced = (bool) Config::get('enforceTwoFactor');
+        $this->Template->enforceTwoFactor = $enforced;
+
+        if ($enforced && !$user->useTwoFactor && !$user->useEmailTwoFactor) {
+            $GLOBALS['TL_HEAD'][] = '<style>#left,#tmenu,.header-topbar-navigation{display:none!important}#main{margin-left:0!important}</style>';
+        }
     }
 
     private function clearEmailTwoFactorIfTotpValid(BackendUser $user, object $container): void
