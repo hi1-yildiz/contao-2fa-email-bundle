@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Hi1\TwoFactorEmailBundle\EventListener;
+
+use Contao\Config;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Routing\ScopeMatcher;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Contao\BackendUser;
+
+#[AsEventListener(event: KernelEvents::REQUEST, priority: 10)]
+class EnforceTwoFactorListener
+{
+    public function __construct(
+        private readonly ContaoFramework $framework,
+        private readonly ScopeMatcher $scopeMatcher,
+        private readonly TokenStorageInterface $tokenStorage,
+        private readonly UrlGeneratorInterface $urlGenerator,
+    ) {
+    }
+
+    public function __invoke(RequestEvent $event): void
+    {
+        $request = $event->getRequest();
+
+        if (!$event->isMainRequest() || !$this->scopeMatcher->isBackendRequest($request)) {
+            return;
+        }
+
+        $token = $this->tokenStorage->getToken();
+
+        if (!$token) {
+            return;
+        }
+
+        $user = $token->getUser();
+
+        if (!$user instanceof BackendUser) {
+            return;
+        }
+
+        // Don't redirect if already on the security page
+        if ('security' === $request->query->get('do')) {
+            return;
+        }
+
+        $this->framework->initialize();
+
+        if (!Config::get('enforceTwoFactor')) {
+            return;
+        }
+
+        // User has 2FA configured (either method)
+        if ($user->useTwoFactor || $user->useEmailTwoFactor) {
+            return;
+        }
+
+        $event->setResponse(new RedirectResponse(
+            $this->urlGenerator->generate('contao_backend', ['do' => 'security']),
+        ));
+    }
+}
