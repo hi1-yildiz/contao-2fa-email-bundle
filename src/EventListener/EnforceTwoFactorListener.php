@@ -15,6 +15,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[AsEventListener(event: KernelEvents::REQUEST, priority: -1)]
 class EnforceTwoFactorListener
@@ -24,6 +25,7 @@ class EnforceTwoFactorListener
         private readonly ScopeMatcher $scopeMatcher,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
 
@@ -49,6 +51,11 @@ class EnforceTwoFactorListener
         $user = $token->getUser();
 
         if (!$user instanceof BackendUser) {
+            return;
+        }
+
+        // Don't enforce when an admin is impersonating another user
+        if ($this->authorizationChecker->isGranted('IS_IMPERSONATOR')) {
             return;
         }
 
