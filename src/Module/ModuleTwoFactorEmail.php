@@ -32,7 +32,6 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         if ($switchingToTotp) {
             $user->useTwoFactor = false;
-            $user->secret = null;
         }
 
         // When parent successfully verifies TOTP code during the switch,
