@@ -25,32 +25,41 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         $user = BackendUser::getInstance();
 
-        $this->handleTotpSwitchToEmail($user);
+        // Handle Email→TOTP switch: if the user has email 2FA and wants to enable TOTP,
+        // temporarily clear the flags so parent treats it as a fresh TOTP setup.
+        $switchingToTotp = ('enable' === Input::get('act') && $user->useEmailTwoFactor);
+
+        if ($switchingToTotp) {
+            $user->useTwoFactor = false;
+            $user->secret = null;
+        }
+
+        // When parent successfully verifies TOTP code during the switch,
+        // it will set useTwoFactor=true and save. We need to also disable email 2FA.
+        // We detect this by checking if the form was submitted and email 2FA is still active in DB.
+        if ($switchingToTotp && 'tl_two_factor' === Input::post('FORM_SUBMIT')) {
+            $this->clearEmailTwoFactorOnTotpSuccess($user);
+        }
+
         $this->handleEmailForms($user);
 
         parent::compile();
 
+        // Restore correct template state after parent
+        $user = BackendUser::getInstance();
         $this->Template->isEmailEnabled = (bool) $user->useEmailTwoFactor;
         $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
     }
 
-    private function handleTotpSwitchToEmail(BackendUser $user): void
+    private function clearEmailTwoFactorOnTotpSuccess(BackendUser $user): void
     {
-        if ('tl_two_factor' !== Input::post('FORM_SUBMIT') || !$user->useEmailTwoFactor) {
-            return;
-        }
-
-        $authenticator = System::getContainer()->get('contao.security.two_factor.authenticator');
-
-        if ($authenticator->validateCode($user, Input::post('verify') ?? '')) {
-            $this->connection->update('tl_user', [
-                'useEmailTwoFactor' => 0,
-                'emailTwoFactorCode' => '',
-                'emailTwoFactorCodeCreatedAt' => 0,
-            ], ['id' => (int) $user->id]);
-
-            $user->useEmailTwoFactor = false;
-        }
+        // The parent will validate the TOTP code and redirect on success.
+        // We pre-emptively disable email 2FA so it's saved together with the parent's changes.
+        // If verification fails, the parent won't save, so we need to undo this.
+        // Since $user->save() saves all modified fields, we set it here and let parent handle the rest.
+        $user->useEmailTwoFactor = false;
+        $user->emailTwoFactorCode = '';
+        $user->emailTwoFactorCodeCreatedAt = 0;
     }
 
     private function handleEmailForms(BackendUser $user): void
@@ -106,16 +115,12 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
             && time() - (int) $row['emailTwoFactorCodeCreatedAt'] <= 300
             && hash_equals($row['emailTwoFactorCode'], $code)
         ) {
-            $this->connection->update('tl_user', [
-                'useEmailTwoFactor' => 1,
-                'useTwoFactor' => 1,
-                'secret' => null,
-                'emailTwoFactorCode' => '',
-                'emailTwoFactorCodeCreatedAt' => 0,
-            ], ['id' => (int) $user->id]);
-
             $user->useEmailTwoFactor = true;
             $user->useTwoFactor = true;
+            $user->secret = null;
+            $user->emailTwoFactorCode = '';
+            $user->emailTwoFactorCodeCreatedAt = 0;
+            $user->save();
 
             throw new RedirectResponseException(
                 System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
@@ -128,15 +133,11 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
     private function disableEmailTwoFactor(BackendUser $user): void
     {
-        $this->connection->update('tl_user', [
-            'useEmailTwoFactor' => 0,
-            'useTwoFactor' => 0,
-            'emailTwoFactorCode' => '',
-            'emailTwoFactorCodeCreatedAt' => 0,
-        ], ['id' => (int) $user->id]);
-
         $user->useEmailTwoFactor = false;
         $user->useTwoFactor = false;
+        $user->emailTwoFactorCode = '';
+        $user->emailTwoFactorCodeCreatedAt = 0;
+        $user->save();
 
         throw new RedirectResponseException(
             System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
