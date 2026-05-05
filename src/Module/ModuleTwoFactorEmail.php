@@ -26,17 +26,19 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         $user = BackendUser::getInstance();
 
-        // Handle Email→TOTP switch: if the user has email 2FA and wants to enable TOTP,
-        // temporarily clear the flags so parent treats it as a fresh TOTP setup.
-        $switchingToTotp = ('enable' === Input::get('act') && $user->useEmailTwoFactor);
+        // When act=enable, temporarily clear useTwoFactor so parent enters
+        // the enableTwoFactor() flow (shows QR code). This covers both:
+        // - Email→TOTP switch (useEmailTwoFactor is true)
+        // - Editing/reconfiguring existing TOTP setup
+        $enteringTotpSetup = ('enable' === Input::get('act') && $user->useTwoFactor);
+        $switchingToTotp = $enteringTotpSetup && $user->useEmailTwoFactor;
 
-        if ($switchingToTotp) {
+        if ($enteringTotpSetup) {
             $user->useTwoFactor = false;
         }
 
         // When parent successfully verifies TOTP code during the switch,
         // it will set useTwoFactor=true and save. We need to also disable email 2FA.
-        // We detect this by checking if the form was submitted and email 2FA is still active in DB.
         if ($switchingToTotp && 'tl_two_factor' === Input::post('FORM_SUBMIT')) {
             $this->clearEmailTwoFactorOnTotpSuccess($user);
         }
