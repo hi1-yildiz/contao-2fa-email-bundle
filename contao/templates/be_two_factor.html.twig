@@ -4,8 +4,11 @@
     <h2 class="sub_headline">{{ 'MSC.twoFactorAuthentication'|trans }}</h2>
     {{ messages|raw }}
 
-    {% if enforceTwoFactor|default and not isEnabled|default and not isEmailEnabled|default and not enable|default and not enableEmail|default %}
+    {% if enforceTwoFactor|default and not isEnabled|default and not isEmailEnabled|default %}
         <style>#tl_navigation{display:none!important}</style>
+    {% endif %}
+
+    {% if enforceTwoFactor|default and not isEnabled|default and not isEmailEnabled|default and not enable|default and not enableEmail|default %}
         <div class="tl_message">
             <p class="tl_info">{{ 'MSC.emailTwoFactorEnforced'|trans }}</p>
         </div>
