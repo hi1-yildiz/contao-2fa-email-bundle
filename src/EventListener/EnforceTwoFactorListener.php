@@ -64,6 +64,11 @@ class EnforceTwoFactorListener
             return;
         }
 
+        // Let password change take priority — don't redirect away from it
+        if ($user->pwChange || 'contao_backend_password' === $request->attributes->get('_route')) {
+            return;
+        }
+
         $this->framework->initialize();
 
         if (!Config::get('enforceTwoFactor')) {
