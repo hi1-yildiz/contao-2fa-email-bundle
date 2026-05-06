@@ -16,3 +16,8 @@ $GLOBALS['TL_DCA']['tl_user']['fields']['emailTwoFactorCodeCreatedAt'] = [
     'eval' => ['doNotCopy' => true, 'doNotShow' => true],
     'sql' => ['type' => 'integer', 'unsigned' => true, 'default' => 0],
 ];
+
+$GLOBALS['TL_DCA']['tl_user']['fields']['emailTwoFactorFailedAttempts'] = [
+    'eval' => ['doNotCopy' => true, 'doNotShow' => true],
+    'sql' => ['type' => 'integer', 'unsigned' => true, 'default' => 0],
+];

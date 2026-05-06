@@ -14,6 +14,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface
 class EmailTwoFactorProvider implements TwoFactorProviderInterface
 {
     private const CODE_LIFETIME = 300;
+    private const MAX_ATTEMPTS = 5;
 
     public function __construct(
         private readonly Connection $connection,
@@ -43,6 +44,7 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface
         $this->connection->update('tl_user', [
             'emailTwoFactorCode' => $code,
             'emailTwoFactorCodeCreatedAt' => time(),
+            'emailTwoFactorFailedAttempts' => 0,
         ], ['id' => (int) $user->id]);
 
         $user->emailTwoFactorCode = $code;
@@ -57,11 +59,22 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT emailTwoFactorCode, emailTwoFactorCodeCreatedAt FROM tl_user WHERE id = ?',
+            'SELECT emailTwoFactorCode, emailTwoFactorCodeCreatedAt, emailTwoFactorFailedAttempts FROM tl_user WHERE id = ?',
             [(int) $user->id],
         );
 
         if (!$row || !$row['emailTwoFactorCode']) {
+            return false;
+        }
+
+        if ((int) $row['emailTwoFactorFailedAttempts'] >= self::MAX_ATTEMPTS) {
+            $this->connection->update('tl_user', [
+                'emailTwoFactorCode' => '',
+                'emailTwoFactorCodeCreatedAt' => 0,
+                'emailTwoFactorFailedAttempts' => 0,
+                'disable' => 1,
+            ], ['id' => (int) $user->id]);
+
             return false;
         }
 
@@ -75,7 +88,13 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface
             $this->connection->update('tl_user', [
                 'emailTwoFactorCode' => '',
                 'emailTwoFactorCodeCreatedAt' => 0,
+                'emailTwoFactorFailedAttempts' => 0,
             ], ['id' => (int) $user->id]);
+        } else {
+            $this->connection->executeStatement(
+                'UPDATE tl_user SET emailTwoFactorFailedAttempts = emailTwoFactorFailedAttempts + 1 WHERE id = ?',
+                [(int) $user->id],
+            );
         }
 
         return $valid;
