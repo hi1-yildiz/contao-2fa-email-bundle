@@ -11,8 +11,8 @@
     ],
     "homepage": "https://hi1.at/",
     "support": {
-        "issues": "https://gitlab.hione.at/hi1/contaobundles/contao-2fa-email-bundle/issues",
-        "source": "https://gitlab.hione.at/hi1/contaobundles/contao-2fa-email-bundle#"
+        "issues": "https://github.com/hi1-yildiz/contao-2fa-email-bundle/issues",
+        "source": "https://github.com/hi1-yildiz/contao-2fa-email-bundle"
     },
     "autoload": {
         "psr-4": {
