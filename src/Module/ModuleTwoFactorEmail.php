@@ -77,8 +77,34 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
     {
         $formSubmit = Input::post('FORM_SUBMIT');
 
-        if ('tl_two_factor_email_disable' === $formSubmit) {
-            $this->disableEmailTwoFactor($user);
+        if ('tl_two_factor_disable' === $formSubmit) {
+            throw new RedirectResponseException(
+                System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
+            );
+        }
+
+        if ('tl_two_factor_email_manage' === $formSubmit) {
+            $action = Input::post('manage_action');
+
+            if ('disable' === $action) {
+                $this->disableEmailTwoFactor($user);
+            } elseif ('switch' === $action) {
+                $this->switchMethod('enable');
+            }
+
+            return;
+        }
+
+        if ('tl_two_factor_totp_manage' === $formSubmit) {
+            $action = Input::post('manage_action');
+
+            if ('disable' === $action) {
+                $this->disableTotpTwoFactor($user);
+            } elseif ('switch' === $action) {
+                $this->switchMethod('enable_email');
+            }
+
+            return;
         }
 
         if ('tl_two_factor_email_verify' === $formSubmit) {
@@ -149,8 +175,22 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $this->Template->emailCodeSent = true;
     }
 
+    private function verifyPassword(BackendUser $user): bool
+    {
+        $request = System::getContainer()->get('request_stack')->getCurrentRequest();
+        $password = $request?->request->get('password_confirm', '') ?? '';
+
+        return '' !== $password && password_verify($password, $user->password);
+    }
+
     private function disableEmailTwoFactor(BackendUser $user): void
     {
+        if (!$this->verifyPassword($user)) {
+            $this->Template->passwordError = true;
+
+            return;
+        }
+
         $user->useEmailTwoFactor = false;
         $user->useTwoFactor = false;
         $user->emailTwoFactorCode = '';
@@ -159,6 +199,43 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         throw new RedirectResponseException(
             System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
+        );
+    }
+
+    private function disableTotpTwoFactor(BackendUser $user): void
+    {
+        if (!$user->useTwoFactor) {
+            return;
+        }
+
+        if (!$this->verifyPassword($user)) {
+            $this->Template->passwordError = true;
+
+            return;
+        }
+
+        $user->secret = null;
+        $user->useTwoFactor = false;
+        $user->backupCodes = null;
+        $user->save();
+
+        System::getContainer()->get('contao.security.two_factor.trusted_device_manager')->clearTrustedDevices($user);
+
+        throw new RedirectResponseException(
+            System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security']),
+        );
+    }
+
+    private function switchMethod(string $act): void
+    {
+        if (!$this->verifyPassword(BackendUser::getInstance())) {
+            $this->Template->passwordError = true;
+
+            return;
+        }
+
+        throw new RedirectResponseException(
+            System::getContainer()->get('router')->generate('contao_backend', ['do' => 'security', 'act' => $act]),
         );
     }
 

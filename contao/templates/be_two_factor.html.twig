@@ -96,17 +96,25 @@
         <div class="tl_message">
             <p class="tl_confirm">{{ 'MSC.emailTwoFactorActive'|trans }}</p>
         </div>
+        {% if passwordError|default %}
+            <div class="tl_message">
+                <p class="tl_error">{{ 'MSC.passwordConfirmError'|trans }}</p>
+            </div>
+        {% endif %}
         <form class="tl_two_factor_form" method="post">
             <div class="formbody">
-                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_disable">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_email_manage">
                 <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="widget w50 clr">
+                    <h3><label for="password_confirm"{% if passwordError|default %} class="error"{% endif %}>{{ 'MSC.passwordConfirm'|trans }}</label></h3>
+                    <input type="password" name="password_confirm" id="password_confirm" class="tl_text{% if passwordError|default %} error{% endif %}" value="" autocomplete="current-password" required>
+                </div>
                 <div class="submit_container cf">
-                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
-                    <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}"
-                       class="tl_submit"
-                       onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
+                    <button type="submit" name="manage_action" value="disable" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
+                    <button type="submit" name="manage_action" value="switch" class="tl_submit"
+                            onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
                         {{ 'MSC.emailTwoFactorSwitchToTotp'|trans }}
-                    </a>
+                    </button>
                 </div>
             </div>
         </form>
@@ -116,18 +124,26 @@
         <div class="tl_message">
             <p class="tl_confirm">{{ 'MSC.twoFactorActive'|trans }}</p>
         </div>
+        {% if passwordError|default %}
+            <div class="tl_message">
+                <p class="tl_error">{{ 'MSC.passwordConfirmError'|trans }}</p>
+            </div>
+        {% endif %}
         <form class="tl_two_factor_form" method="post">
             <div class="formbody">
-                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_disable">
+                <input type="hidden" name="FORM_SUBMIT" value="tl_two_factor_totp_manage">
                 <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                <div class="widget w50 clr">
+                    <h3><label for="password_confirm"{% if passwordError|default %} class="error"{% endif %}>{{ 'MSC.passwordConfirm'|trans }}</label></h3>
+                    <input type="password" name="password_confirm" id="password_confirm" class="tl_text{% if passwordError|default %} error{% endif %}" value="" autocomplete="current-password" required>
+                </div>
                 <div class="submit_container cf">
                     <a href="{{ path('contao_backend', {do: 'security', act: 'enable'}) }}" class="tl_submit">{{ 'MSC.emailTwoFactorEdit'|trans }}</a>
-                    <button type="submit" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
-                    <a href="{{ path('contao_backend', {do: 'security', act: 'enable_email'}) }}"
-                       class="tl_submit"
-                       onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
+                    <button type="submit" name="manage_action" value="disable" class="tl_submit">{{ 'MSC.disable'|trans }}</button>
+                    <button type="submit" name="manage_action" value="switch" class="tl_submit"
+                            onclick="return confirm('{{ 'MSC.emailTwoFactorConfirmSwitch'|trans|e('js') }}')">
                         {{ 'MSC.emailTwoFactorSwitchToEmail'|trans }}
-                    </a>
+                    </button>
                 </div>
             </div>
         </form>
