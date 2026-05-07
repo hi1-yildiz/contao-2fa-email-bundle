@@ -30,6 +30,8 @@ mirror-to-github:
   only:
     - main
   script:
+    - echo "GitHub user is '$GITHUB_USERNAME'"
+    - echo "Token length is $(echo -n $GITHUB_TOKEN | wc -c)"
     - git remote add github https://$GITHUB_USERNAME:$GITHUB_TOKEN@github.com/hi1-yildiz/contao-2fa-email-bundle.git || git remote set-url github https://$GITHUB_USERNAME:$GITHUB_TOKEN@github.com/hi1-yildiz/contao-2fa-email-bundle.git
     - git push github HEAD:main --force
     - git push github --tags --force
