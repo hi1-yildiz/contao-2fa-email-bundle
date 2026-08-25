@@ -7,6 +7,7 @@ namespace Hi1\TwoFactorEmailBundle\Module;
 use Contao\BackendUser;
 use Contao\Config;
 use Contao\CoreBundle\Exception\RedirectResponseException;
+use Contao\Image;
 use Contao\Input;
 use Contao\ModuleTwoFactor;
 use Contao\System;
@@ -53,6 +54,32 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
         $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
 
         $this->Template->enforceTwoFactor = (bool) Config::get('enforceTwoFactor');
+
+        $this->addPasskeyIcons($container);
+    }
+
+    /**
+     * Contao renders the passkey list from version 5.5 on. The parent already
+     * fills the template data for it; only the backend icons cannot be built
+     * from Twig, so they are passed as ready-made markup.
+     *
+     * On Contao 5.3 and 5.4 there are no passkeys and nothing is set, which is
+     * what the template checks for.
+     */
+    private function addPasskeyIcons(object $container): void
+    {
+        // array_key_exists statt isset: Twigs "is defined" im Template ist
+        // ebenfalls true, wenn der Wert null ist - beide Pruefungen muessen
+        // dieselbe Antwort geben.
+        if (!\array_key_exists('credentials', $this->Template->getData())) {
+            return;
+        }
+
+        $translator = $container->get('translator');
+
+        $this->Template->passkeyIconSave = Image::getHtml('save.svg', $translator->trans('MSC.save', [], 'contao_default'));
+        $this->Template->passkeyIconEdit = Image::getHtml('edit.svg', $translator->trans('MSC.edit', [], 'contao_default'));
+        $this->Template->passkeyIconDelete = Image::getHtml('delete.svg', $translator->trans('MSC.delete', [], 'contao_default'));
     }
 
     private function clearEmailTwoFactorIfTotpValid(BackendUser $user, object $container): void
