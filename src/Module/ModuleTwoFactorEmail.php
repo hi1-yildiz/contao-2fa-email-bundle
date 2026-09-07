@@ -6,7 +6,9 @@ namespace Hi1\TwoFactorEmailBundle\Module;
 
 use Contao\BackendUser;
 use Contao\Config;
+use Contao\CoreBundle\ContaoCoreBundle;
 use Contao\CoreBundle\Exception\RedirectResponseException;
+use Contao\Image;
 use Contao\Input;
 use Contao\ModuleTwoFactor;
 use Contao\System;
@@ -26,10 +28,6 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         $user = BackendUser::getInstance();
 
-        // When act=enable, temporarily clear useTwoFactor so parent enters
-        // the enableTwoFactor() flow (shows QR code). This covers both:
-        // - Email→TOTP switch (useEmailTwoFactor is true)
-        // - Editing/reconfiguring existing TOTP setup
         $enteringTotpSetup = ('enable' === Input::get('act') && $user->useTwoFactor);
         $switchingToTotp = $enteringTotpSetup && $user->useEmailTwoFactor;
 
@@ -37,8 +35,6 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
             $user->useTwoFactor = false;
         }
 
-        // When switching Email→TOTP, disable email 2FA via direct DB update
-        // before parent processes the form (User::save() doesn't persist custom fields).
         if ($switchingToTotp && 'tl_two_factor' === Input::post('FORM_SUBMIT')) {
             $this->clearEmailTwoFactorIfTotpValid($user, $container);
         }
@@ -47,12 +43,33 @@ class ModuleTwoFactorEmail extends ModuleTwoFactor
 
         parent::compile();
 
-        // Restore correct template state after parent
         $user = BackendUser::getInstance();
         $this->Template->isEmailEnabled = (bool) $user->useEmailTwoFactor;
         $this->Template->userEmailMasked = $this->maskEmail((string) $user->email);
 
         $this->Template->enforceTwoFactor = (bool) Config::get('enforceTwoFactor');
+
+        $this->addPasskeyData($container);
+    }
+
+    private function addPasskeyData(object $container): void
+    {
+        if (!\array_key_exists('credentials', $this->Template->getData())) {
+            return;
+        }
+
+        $translator = $container->get('translator');
+
+        $this->Template->passkeyIconSave = Image::getHtml('save.svg', $translator->trans('MSC.save', [], 'contao_default'));
+        $this->Template->passkeyIconEdit = Image::getHtml('edit.svg', $translator->trans('MSC.edit', [], 'contao_default'));
+        $this->Template->passkeyIconDelete = Image::getHtml('delete.svg', $translator->trans('MSC.delete', [], 'contao_default'));
+
+        $isRenamedController = version_compare(ContaoCoreBundle::getVersion(), '5.7.10', '>=');
+
+        $this->Template->passkeyListClass = $isRenamedController ? 'list_passkeys' : 'tl_listing_container';
+        $this->Template->passkeyController = $isRenamedController ? 'contao--webauthn-registration' : 'contao--webauthn';
+        $this->Template->passkeyControllerAction = $isRenamedController ? 'register' : 'signup';
+        $this->Template->passkeyValuePrefix = $isRenamedController ? 'contao--webauthn-registration' : 'contao--webauthn-creation';
     }
 
     private function clearEmailTwoFactorIfTotpValid(BackendUser $user, object $container): void
