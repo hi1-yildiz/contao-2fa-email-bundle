@@ -238,14 +238,11 @@
     {% endif %}
 </div>
 
-{# Passkeys — von Contao ab 5.5 unterstuetzt. Die Daten stammen aus
-   ModuleTwoFactor::compile(), das ueber parent::compile() aufgerufen wird.
-   Auf 5.3 und 5.4 ist "credentials" nicht gesetzt und der Block entfaellt. #}
 {% if credentials is defined %}
     <div class="two-factor passkeys">
         <h2 class="sub_headline">{{ 'MSC.passkeys'|trans }}</h2>
         <p>{{ 'MSC.passkeysDescription'|trans }}</p>
-        <div class="tl_listing_container">
+        <div class="{{ passkeyListClass|default('tl_listing_container') }}">
             <turbo-frame id="passkeys" data-turbo-action="advance">
                 {% if credentials %}
                     <table class="tl_listing showColumns with-border with-padding credential-list" data-controller="contao--passkeys">
@@ -273,7 +270,7 @@
                                             {{ credential.name ?: credentialId }}
                                         {% endif %}
                                     </td>
-                                    <td class="created">{{ credential.createdAt|date('j. F Y, H:i') }}</td>
+                                    <td class="created">{{ credential.createdAt.format('j. F Y, H:i') }}</td>
                                     <td class="actions">
                                         <form method="post">
                                             <input type="hidden" name="FORM_SUBMIT" value="tl_passkeys_credentials_actions">
@@ -294,16 +291,16 @@
             </turbo-frame>
         </div>
         <div class="add_passkey"
-            data-controller="contao--webauthn contao--webauthn-error"
-            data-contao--webauthn-creation-result-url-value="{{ path('webauthn.controller.creation.response.contao_backend_add_authenticator') }}"
-            data-contao--webauthn-creation-options-url-value="{{ path('webauthn.controller.creation.request.contao_backend_add_authenticator') }}"
-            data-contao--webauthn-creation-success-redirect-uri-value="{{ webauthnCreationSuccessRedirectUri|default('') }}"
+            data-controller="{{ passkeyController|default('contao--webauthn') }} contao--webauthn-error"
+            data-{{ passkeyValuePrefix|default('contao--webauthn-creation') }}-result-url-value="{{ path('webauthn.controller.creation.response.contao_backend_add_authenticator') }}"
+            data-{{ passkeyValuePrefix|default('contao--webauthn-creation') }}-options-url-value="{{ path('webauthn.controller.creation.request.contao_backend_add_authenticator') }}"
+            data-{{ passkeyValuePrefix|default('contao--webauthn-creation') }}-success-redirect-uri-value="{{ webauthnCreationSuccessRedirectUri|default('') }}"
             data-contao--webauthn-error-unsupported-message-value="{{ 'ERR.passkeysUnsupported'|trans }}"
             data-contao--webauthn-error-attestation-failure-message-value="{{ 'ERR.passkeyAttestationFailure'|trans }}"
             data-action="webauthn:unsupported->contao--webauthn-error#handleUnsupported webauthn:attestation:failure->contao--webauthn-error#handleAttestationFailure"
         >
             <div class="tl_submit_container">
-                <button class="tl_submit" type="submit" data-action="contao--webauthn#signup">{{ 'MSC.addPasskey'|trans }}</button>
+                <button class="tl_submit" type="submit" data-action="{{ passkeyController|default('contao--webauthn') }}#{{ passkeyControllerAction|default('signup') }}">{{ 'MSC.addPasskey'|trans }}</button>
             </div>
             <div class="tl_message passkey_message" data-contao--webauthn-error-target="message"></div>
         </div>
